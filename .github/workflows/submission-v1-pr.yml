@@ -1,0 +1,42 @@
+name: Score submission (v1)
+run-name: Submission PR ${{ github.event.pull_request.number }} at ${{ github.event.pull_request.head.sha }}
+# A submission PR adds one entries/<set>/<name-version>.json. This job reads it from Git objects as data and never runs it.
+# The validator, the scorer and its pin come from the base commit (the trusted checkout). pull_request, not pull_request_target;
+# the token is read-only and no secret is used. A PR can edit this file, so a green check alone is not trusted: maintainers
+# merge with the base validator's result, and the PR must touch nothing but its one entry (.github/ included).
+on:
+  pull_request:
+    branches: [main]
+    paths: ["entries/**"]
+permissions:
+  contents: read
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install the pinned scorer
+        working-directory: trusted
+        run: python -m pip install -r requirements-v1.txt
+      - name: Fetch the PR head as data, then check and score it
+        working-directory: trusted
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" fetch --no-tags "https://github.com/${GITHUB_REPOSITORY}.git" "refs/pull/${PR_NUMBER}/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$PR_HEAD"
+          test "$(git rev-parse HEAD)" = "$BASE_SHA"
+          python -B -m openlb.v1 check-pr --base "$BASE_SHA" --head "$PR_HEAD" | tee "$GITHUB_STEP_SUMMARY"

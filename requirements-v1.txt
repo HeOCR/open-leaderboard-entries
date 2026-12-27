@@ -1,0 +1,2 @@
+# The scorer for v1 submissions, pinned by commit. Bump only deliberately.
+heocr-bench[external] @ git+https://github.com/HeOCR/heocr-bench.git@a63ad78723cc8dc3900236d95fe02f5619cd8a72
