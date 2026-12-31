@@ -1,5 +1,7 @@
 # HeOCR open leaderboard
 
+**🌐 Website: [heocr.org](https://heocr.org)** · [Benchmarks](https://heocr.org/benchmarks.html)
+
 How well open OCR readers read Hebrew, on public sets. Each reader's outputs are one JSON file, sent in a pull request and scored
 here by CI with a pinned scorer, [heocr-bench](https://github.com/HeOCR/heocr-bench).
 
